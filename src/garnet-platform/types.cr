@@ -60,6 +60,10 @@ module Garnet::Platform
     Metal
     Vulkan
     D3D12
+
+    def d3d12? : Bool
+      self == D3D12
+    end
   end
 
   # How a window occupies its display.
