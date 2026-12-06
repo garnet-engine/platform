@@ -1,0 +1,14 @@
+name: garnet-platform
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+
+dependencies:
+  garnet-input:
+    github: garnet-engine/input
+    branch: main
+
+development_dependencies:
+  garnet-ui:
+    github: garnet-engine/ui
+    branch: main
