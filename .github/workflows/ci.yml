@@ -20,6 +20,9 @@ jobs:
         with:
           crystal: 1.19.1
 
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libunibreak-dev libfribidi-dev
+
       - name: Configure access to private garnet-engine shards
         env:
           GARNET_SHARDS_TOKEN: ${{ secrets.GARNET_SHARDS_TOKEN }}

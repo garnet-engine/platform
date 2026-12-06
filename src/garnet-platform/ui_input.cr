@@ -226,7 +226,7 @@ module Garnet::Platform
         handled = dispatch_editing_shortcut(key, transition, mods.shift?)
         return handled unless handled.nil?
       end
-      return @router.tab(mods.shift?) if key.tab?
+      @router.tab(mods.shift?) if key.tab?
     end
 
     NON_REPEAT_SHORTCUTS = {
