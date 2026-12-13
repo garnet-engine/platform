@@ -27,3 +27,13 @@ on multiple windowing backends without coupling to any single library:
   drops, and tablet pen support.
 - `require "garnet-platform/testing"` — `Garnet::Platform::MockWindow` for
   deterministic headless specs.
+
+## Custom window chrome
+
+Set `WindowOptions#unified_titlebar` to draw into the titlebar on supporting hosts.
+Keep interactive controls clear of the left and right logical point offsets from
+`Window#titlebar_insets`. Titlebar buttons can call `toggle_maximize` and
+`minimize`. Call `begin_drag` while handling the titlebar's press event.
+Hosts without native controls return zero insets and ignore unsupported actions.
+Register synchronous resize redraws with `on_live_resize` and remove them with
+`clear_live_resize` before tearing down the renderer.

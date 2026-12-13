@@ -82,7 +82,10 @@ module Garnet::Platform
     resizable : Bool = true,
     graphics_api : GraphicsAPI = GraphicsAPI::None,
     vsync : Bool = true,
-    min_size : Tuple(Int32, Int32)? = nil
+    min_size : Tuple(Int32, Int32)? = nil,
+    unified_titlebar : Bool = false,
+    titlebar_height : Int32 = 44,
+    dark_appearance : Bool? = nil
 
   # OS-native window and surface handles exported by a `Window` for GPU
   # presenters (`Metal`, `D3D12`, `Vulkan`) and accessibility bridges.

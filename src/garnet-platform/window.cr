@@ -101,6 +101,29 @@ module Garnet::Platform
       locked
     end
 
+    # Horizontal insets `{left, right}` in logical points reserved for native OS
+    # window controls when `WindowOptions#unified_titlebar` is enabled.
+    def titlebar_insets : Tuple(Int32, Int32)
+      {0, 0}
+    end
+
+    # Sets the native OS window chrome appearance (`true` for dark, `false` for light).
+    def dark_appearance=(dark : Bool) : Bool
+      dark
+    end
+
+    # Toggles between maximized/zoomed and restored windowed state.
+    def toggle_maximize : Nil
+    end
+
+    # Minimizes / iconifies the window.
+    def minimize : Nil
+    end
+
+    # Starts an interactive OS-managed window move from a custom titlebar region.
+    def begin_drag : Nil
+    end
+
     # Updates the IME candidate-window anchor rectangle in logical points
     # (`{x, y, width, height}`), or `nil` when text input stops.
     def text_input_rect=(rect : Tuple(Int32, Int32, Int32, Int32)?) : Nil
@@ -137,6 +160,17 @@ module Garnet::Platform
 
     # Polls gamepads exposed by this host into *gamepads*.
     def poll_gamepads(gamepads : Garnet::Input::Gamepads) : Nil
+    end
+
+    # Registers a callback invoked synchronously during OS modal live-resize /
+    # window-refresh loops (such as macOS AppKit or Win32 drag-resizing, where
+    # `#poll_events` blocks until the mouse button is released) so callers can
+    # recompute layout and present continuously while dragging a window edge.
+    def on_live_resize(&_block : -> Nil) : Nil
+    end
+
+    # Removes any live-resize callback registered with `#on_live_resize`.
+    def clear_live_resize : Nil
     end
   end
 

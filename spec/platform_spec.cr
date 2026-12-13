@@ -43,3 +43,17 @@ describe Garnet::Platform do
     window.closed?.should be_true
   end
 end
+
+it "exposes native window controls and records custom titlebar actions" do
+  window = Garnet::Platform::MockWindow.new({800, 600}, {1600, 1200})
+  window.titlebar_insets.should eq({0, 0})
+  window.titlebar_insets = {76, 8}
+  window.dark_appearance = false
+  window.toggle_maximize
+  window.toggle_maximize
+  window.minimize
+  window.begin_drag
+  window.titlebar_insets.should eq({76, 8})
+  window.dark_appearance.should be_false
+  {window.maximize_count, window.minimize_count, window.drag_count}.should eq({2, 1, 1})
+end
