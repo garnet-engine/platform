@@ -21,6 +21,11 @@ module Garnet::Platform
     getter wait_count : Int32 = 0
     getter swap_count : Int32 = 0
     getter metal_sync_size : Tuple(Int32, Int32, Float64)? = nil
+    property titlebar_insets : Tuple(Int32, Int32) = {0, 0}
+    getter dark_appearance : Bool? = nil
+    getter maximize_count : Int32 = 0
+    getter minimize_count : Int32 = 0
+    getter drag_count : Int32 = 0
     @closed = false
     @events = Deque(WindowEvent).new
 
@@ -69,6 +74,22 @@ module Garnet::Platform
 
     def swap_gl_buffers : Nil
       @swap_count += 1
+    end
+
+    def dark_appearance=(dark : Bool) : Bool
+      @dark_appearance = dark
+    end
+
+    def toggle_maximize : Nil
+      @maximize_count += 1
+    end
+
+    def minimize : Nil
+      @minimize_count += 1
+    end
+
+    def begin_drag : Nil
+      @drag_count += 1
     end
   end
 end
