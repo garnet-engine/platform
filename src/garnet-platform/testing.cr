@@ -13,6 +13,7 @@ module Garnet::Platform
     property? visible : Bool = true
     property title : String = "Mock"
     property cursor : Garnet::Input::Cursor = Garnet::Input::Cursor::Arrow
+    property text_input_rect : Tuple(Int32, Int32, Int32, Int32)? = nil
     property clipboard : String? = nil
     property native_handles : NativeHandles = NativeHandles.new
     property query_modifiers : Garnet::Input::Modifiers = Garnet::Input::Modifiers::None

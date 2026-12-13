@@ -20,6 +20,7 @@ module Garnet::Platform
     @left_down = false
     @locks = Garnet::Input::Modifiers::None
     @applied_cursor = Garnet::UI::CursorShape::Arrow
+    @applied_text_input_rect : Tuple(Int32, Int32, Int32, Int32)? = nil
     @keys = Garnet::Input::DigitalRoute(Garnet::Input::Key).new
 
     def initialize(@window : Window, @router : Garnet::UI::Router, @escape_closes : Bool = true,
@@ -48,8 +49,7 @@ module Garnet::Platform
       in .text?
         text_event(event.text)
       in .text_editing?
-        # IME pre-edit composition events are kept on the event stream for
-        # future composition-overlay rendering; committed text arrives via Text.
+        text_editing_event(event.text)
       in .mouse_move?
         mouse_move_event(event.x, event.y, event.pointer)
       in .mouse_button?
@@ -68,10 +68,12 @@ module Garnet::Platform
       end
     end
 
-    # Presents the new UI frame geometry and syncs the window cursor shape.
+    # Presents the new UI frame geometry and syncs the window cursor shape
+    # and IME text-input candidate rectangle.
     def present(frame : Garnet::UI::Frame) : Nil
       @router.present(frame)
       sync_cursor
+      sync_text_input_rect
     end
 
     # Forwards gamepad input to `@router` while focused and open.
@@ -83,7 +85,11 @@ module Garnet::Platform
     def close : Nil
       return if @closed
       @closed = true
-      @window.cursor = Garnet::Input::Cursor::Arrow unless @window.closed?
+      unless @window.closed?
+        @window.cursor = Garnet::Input::Cursor::Arrow
+        @window.text_input_rect = nil unless @applied_text_input_rect.nil?
+      end
+      @applied_text_input_rect = nil
       release_forwarded_keys
     end
 
@@ -110,6 +116,7 @@ module Garnet::Platform
         @router.up(info, button)
       end
       sync_cursor
+      sync_text_input_rect
     end
 
     private def resolve_pointer(pointer : Garnet::Input::PointerInfo) : Garnet::Input::PointerInfo
@@ -128,8 +135,16 @@ module Garnet::Platform
       return if text.empty?
       return if text == " " && @router.modifiers.control?
       @router.text_input(text)
+      sync_text_input_rect
     rescue Garnet::UI::TextInputError
       # An insertion can exceed a field's configured character limit.
+    end
+
+    private def text_editing_event(text : String) : Nil
+      @router.text_preedit(text.empty? ? nil : text)
+      sync_text_input_rect
+    rescue Garnet::UI::TextInputError
+      # Pre-edit composition can exceed a field's configured character limit.
     end
 
     private def drop_event(paths : Array(String), x : Float32, y : Float32) : Nil
@@ -152,6 +167,7 @@ module Garnet::Platform
         @on_blur.try &.call
       end
       sync_cursor
+      sync_text_input_rect
     end
 
     private def key_event(key : Garnet::Input::Key, transition : Garnet::Input::Transition,
@@ -166,6 +182,7 @@ module Garnet::Platform
         @devices.try &.key(key, transition, reported) unless key.unknown?
         @on_unhandled_key.try &.call(key, transition, reported)
       end
+      sync_text_input_rect
     end
 
     private def track_locks(mods : Garnet::Input::Modifiers) : Garnet::Input::Modifiers
@@ -178,6 +195,20 @@ module Garnet::Platform
       return if shape == @applied_cursor
       @window.cursor = map_cursor(shape)
       @applied_cursor = shape
+    end
+
+    private def sync_text_input_rect : Nil
+      rect = if @focused && (bounds = @router.text_input_rect)
+               {
+                 bounds.x.round.to_i,
+                 bounds.y.round.to_i,
+                 {bounds.width.round.to_i, 1}.max,
+                 {bounds.height.round.to_i, 1}.max,
+               }
+             end
+      return if rect == @applied_text_input_rect
+      @window.text_input_rect = rect unless @window.closed?
+      @applied_text_input_rect = rect
     end
 
     private def map_cursor(shape : Garnet::UI::CursorShape) : Garnet::Input::Cursor
