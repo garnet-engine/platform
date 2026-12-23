@@ -1,5 +1,6 @@
 require "../garnet-platform"
 require "garnet-ui/gamepad"
+require "./macos_accessibility"
 
 module Garnet::Platform
   # Bridges any `Garnet::Platform::Window`'s `WindowEvent` stream to a
@@ -23,6 +24,10 @@ module Garnet::Platform
     @applied_text_input_rect : Tuple(Int32, Int32, Int32, Int32)? = nil
     @keys = Garnet::Input::DigitalRoute(Garnet::Input::Key).new
 
+    {% if flag?(:darwin) && !flag?(:ios) %}
+      @accessibility : MacAccessibility?
+    {% end %}
+
     def initialize(@window : Window, @router : Garnet::UI::Router, @escape_closes : Bool = true,
                    *, @on_unhandled_key : KeyCallback? = nil,
                    @actions : Garnet::Input::Actions? = nil,
@@ -31,13 +36,29 @@ module Garnet::Platform
                    @on_unhandled_scroll : ScrollCallback? = nil,
                    @devices : Garnet::Input::Devices? = nil,
                    @on_unhandled_drop : DropCallback? = nil)
+      {% if flag?(:darwin) && !flag?(:ios) %}
+        native = @window.native_handles.ns_window
+        @accessibility = MacAccessibility.new(native) unless native.null?
+      {% end %}
     end
 
     # Polls `@window` and dispatches every event through `@router` and the
     # configured unhandled callbacks. Returns `true` while the window stays open.
     def poll : Bool
       return false if @closed
-      @window.poll_events { |event| handle(event) }
+      open = @window.poll_events { |event| handle(event) }
+      dispatch_accessibility if open
+      open
+    end
+
+    # Hosts that call #handle themselves must also drain native actions after
+    # polling, including on iterations that yielded no window events.
+    def dispatch_accessibility : Bool
+      {% if flag?(:darwin) && !flag?(:ios) %}
+        return false if @closed || @window.closed?
+        return true if @accessibility.try &.dispatch(@router)
+      {% end %}
+      false
     end
 
     # Dispatches a single `WindowEvent` directly (used by `#poll` and specs).
@@ -72,6 +93,9 @@ module Garnet::Platform
     # and IME text-input candidate rectangle.
     def present(frame : Garnet::UI::Frame) : Nil
       @router.present(frame)
+      {% if flag?(:darwin) && !flag?(:ios) %}
+        @accessibility.try &.present(frame)
+      {% end %}
       sync_cursor
       sync_text_input_rect
     end
@@ -85,6 +109,9 @@ module Garnet::Platform
     def close : Nil
       return if @closed
       @closed = true
+      {% if flag?(:darwin) && !flag?(:ios) %}
+        @accessibility.try &.close
+      {% end %}
       unless @window.closed?
         @window.cursor = Garnet::Input::Cursor::Arrow
         @window.text_input_rect = nil unless @applied_text_input_rect.nil?

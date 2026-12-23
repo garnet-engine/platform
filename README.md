@@ -37,3 +37,33 @@ Keep interactive controls clear of the left and right logical point offsets from
 Hosts without native controls return zero insets and ignore unsupported actions.
 Register synchronous resize redraws with `on_live_resize` and remove them with
 `clear_live_resize` before tearing down the renderer.
+
+## Native macOS input
+
+When a Cocoa window is available, `UIInput#present` publishes the frame's
+visible semantics in reading order to AppKit. Bounds are in content-view
+points, including when the UI uses a different logical resolution. The
+bridge reports labels, values, enabled state and keyboard focus. Native
+presses are delivered through the router on the next `poll`. A disabled
+or removed control cannot receive a queued press. Hosts that use
+`UIInput#handle` directly should call `dispatch_accessibility` after each
+event batch, even if no events arrived. A true result requests a redraw.
+Call `close` before
+releasing the window to restore its original accessibility children.
+
+Hosts driving a UI plugin themselves can require
+`garnet-platform/macos_accessibility` alongside Garnet UI and use
+`Garnet::Platform::MacAccessibility.new(ns_window)` on the main thread.
+Call `present(frame)`, `dispatch(router)` after polling, and `close` at teardown.
+Pass `nil` to `present` to remove the tree while a screen is hidden.
+
+For native AppKit hosts, `require "garnet-platform/macos_gamepads"` provides
+`Garnet::Platform::MacGamepads.samples`. This polls Apple's extended gamepads
+with stable per-controller IDs and standard Garnet button and axis ordering.
+Feed the result to `Gamepads#poll` or `Devices#poll_gamepads` once per poll.
+GLFW hosts already have their own controller source.
+
+The macOS specs use an AppKit window and writable Game Controller snapshots.
+They run with VoiceOver off and without paired hardware. They verify the
+native API boundary. Testing spoken navigation and physical reconnects
+still requires the corresponding system setup.
