@@ -62,6 +62,9 @@ For native AppKit hosts, `require "garnet-platform/macos_gamepads"` provides
 with stable per-controller IDs and standard Garnet button and axis ordering.
 Feed the result to `Gamepads#poll` or `Devices#poll_gamepads` once per poll.
 GLFW hosts already have their own controller source.
+The controller bridge reads buttons individually to avoid adding an
+Objective-C exception handler to games that also link Crystal, Rust and
+C++. The macOS specs check the compiled object for this constraint.
 
 The macOS specs use an AppKit window and writable Game Controller snapshots.
 They run with VoiceOver off and without paired hardware. They verify the
