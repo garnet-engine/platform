@@ -19,6 +19,16 @@ require "../src/garnet-platform/macos_gamepads"
   end
 
   describe Garnet::Platform::MacGamepads do
+    it "leaves a compact unwind slot for desktop games linking both Rust and C++" do
+      File.tempfile("gamepads", ".o") do |file|
+        source = File.expand_path("../native/gamepads.m", __DIR__)
+        Process.run("xcrun", ["clang", "-fobjc-arc", "-c", source, "-o", file.path], error: STDERR).success?.should be_true
+        symbols = IO::Memory.new
+        Process.run("xcrun", ["nm", "-u", file.path], output: symbols, error: STDERR).success?.should be_true
+        symbols.to_s.should_not contain("__objc_personality")
+      end
+    end
+
     it "maps native extended controller snapshots and keeps IDs stable across polls" do
       list = MacProbe.pad
       samples = Garnet::Platform::MacGamepads.samples(list)
